@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <script>
+  // ================================================================
+  // 오디오 — 녹음 완료 후 링크 추가 시 자동 연동 (파일 양식: C9S1, C9L33-1)
+  // ================================================================
+  const audioMap = {
+      'C9S1': '',
+      'C9S2': '',
+      'C9S3': '',
+      'C9S4': '',
+      'C9L33-1': '',
+      'C9L33-2': '',
+      'C9L33-3': '',
+      'C9L33-4': '',
+      'C9L33-5': '',
+      'C9L33-6': '',
+      'C9L33-7': '',
+      'C9L33-8': '',
+      'C9L33-9': '',
+      'C9L33-10': '',
+      'C9L33-11': '',
+      'C9L33-12': '',
+      'C9L33-13': '',
+      'C9L33-14': '',
+      'C9L33-15': '',
+      'C9L33-16': '',
+      'C9L33-17': '',
+      'C9L33-18': '',
+      'C9L33-19': '',
+      'C9L33-20': '',
+  };
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Après les bases (2) — Chapitre 9 — Leçon interactive</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root { --nav-h: max(12vmin, 10vh); --btn: calc(var(--nav-h) * 0.5); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Nunito', sans-serif; }
+    .page {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2.5vh 2.5vw; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; overflow: hidden;
+    }
+    .page.active { opacity: 1; pointer-events: auto; }
+    .ko { font-family: 'Noto Sans KR', sans-serif; }
+    .blank { color: #cbd5e1; font-weight: 400; }
+    .blank.revealed { color: #5b21b6; font-weight: 700; transition: color 0.4s; }
+    .blank-char { cursor: pointer; color: #7c3aed; }
+    .blank-char.revealed { color: #5b21b6; font-weight: 700; transition: color 0.4s; }
+    .mic-btn {
+      width: calc(var(--btn) * 2); height: calc(var(--btn) * 2);
+      border-radius: 50%; border: none; background: #7c3aed; color: #fff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.15s, background 0.15s; flex-shrink: 0;
+    }
+    .mic-btn:hover:not(.disabled) { transform: scale(1.05); }
+    .mic-btn.disabled { background: #e9d5ff; cursor: not-allowed; opacity: 0.5; }
+    .mic-btn.recording { background: #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+    .feedback-area { min-height: 8vh; display: flex; align-items: center; justify-content: center; }
+    .invisible-fb { visibility: hidden; }
+    .visible-fb { visibility: visible; }
+    .nav-btn {
+      width: var(--btn); height: var(--btn);
+      border-radius: 50%; border: none; background: #7c3aed; color: #fff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      font-size: calc(var(--btn) * 0.4167); transition: opacity 0.15s;
+    }
+    .nav-btn:disabled { background: #e9d5ff; cursor: not-allowed; opacity: 0.5; }
+    .card-clickable { cursor: pointer; transition: background 0.15s; }
+    .listen-btn { transition: opacity 0.15s; }
+    .listen-btn.disabled { opacity: 0.5; pointer-events: none; }
+    .card-clickable:hover { background: #ede9fe; }
+
+    /* ═══ EXPLANATION PAGES ═══ */
+    .expl-wrap { width:95%; max-width:90vw; display:flex; flex-direction:column; gap:1.5vh; }
+    p, .expl-sub, .expl-sub2, .expl-ko, .expl-ko-sm, .ko { word-break: keep-all; overflow-wrap: normal; }
+    .expl-cards { display:flex; flex-direction:column; gap:1.5vh; }
+    .expl-card { background:#f5f3ff; border:0.15vh solid #e9d5ff; border-radius:1.2vw; padding:2vh 3vw; display:flex; flex-direction:column; align-items:center; gap:0.8vh; box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08); }
+    .expl-icon { font-size:clamp(1.5rem,max(3vw,3vh),2rem); color:#7c3aed; }
+    .expl-ko { font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem); font-weight:700; text-align:center; }
+    .expl-ko-sm { font-size:clamp(1.2rem,max(3vw,3vh),1.9rem); font-weight:700; text-align:center; }
+    .expl-sub { font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh); font-weight:500; text-align:center; }
+    .expl-sub2 { font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh); font-weight:500; text-align:center; color:#6b7280; font-style:italic; }
+    .expl-text { font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh); font-weight:500; line-height:1.7; text-align:center; color:#1e1b2e; }
+    @media (orientation: landscape) {
+      .expl-cards { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:stretch; }
+      .expl-cards.stack { flex-direction:column; }
+      .expl-card { padding:1.5vh 2vw; }
+      .expl-icon { font-size:clamp(1.1rem,min(max(3vw,3vh),3.6vh),2rem); }
+      .expl-ko { font-size:clamp(1.05rem,min(max(3.5vw,3.5vh),4.6vh),2.3rem); }
+      .expl-ko-sm { font-size:clamp(0.95rem,min(max(3vw,3vh),3.6vh),1.9rem); }
+      .expl-sub, .expl-sub2 { font-size:clamp(0.8rem,min(max(2.2vw,2.2vh),3vh),1.3rem); }
+      .expl-text { font-size:clamp(0.8rem,min(max(2.3vw,2.3vh),3.2vh),1.3rem); line-height:1.5; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════ PROGRESS BAR ════════ -->
+  <div id="progress-bar-container" style="position:fixed;top:0;left:0;width:100%;height:0.4vh;background:#ede9fe;z-index:200;display:none;">
+    <div id="progress-bar" style="height:100%;background:#7c3aed;width:0%;transition:width 0.3s ease;"></div>
+  </div>
+
+  <!-- ════════ PAGE 1 — COVER ════════ -->
+  <div class="page active flex-col bg-violet-50" id="page-1">
+    <div class="flex flex-col items-center" style="gap:3vh;">
+      <div style="width:clamp(3.5rem,max(12vw,12vh),99rem);height:clamp(3.5rem,max(12vw,12vh),99rem);border-radius:50%;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;box-shadow:0 0.5vh 2vh rgba(124,58,237,0.25);flex-shrink:0;"><i class="ph ph-hand-tap" style="font-size:clamp(1.75rem,max(6vw,6vh),99rem);color:#fff;"></i></div>
+      <p style="font-size:clamp(1.05rem,max(2.6vw,2.6vh),99rem);font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#a78bfa;text-align:center;line-height:1.5;"><span style="white-space:nowrap;">Chapitre 9 :</span> <span style="display:inline-block;">Le moyen et l’obligation</span></p>
+      <p style="font-size:clamp(1.28rem,max(2.88vw,2.88vh),99rem);font-weight:800;letter-spacing:0.18em;color:#a78bfa;text-align:center;margin-top:-1.5vh;">Leçon interactive 📱</p>
+      <h1 style="font-size:clamp(1.5rem,max(5vw,5vh),99rem);font-weight:900;color:#4c1d95;text-align:center;line-height:1.15;margin-top:-1.5vh;">Il faut nettoyer avec une serviette.</h1>
+      <button onclick="startLesson()" style="margin-top:1vh;background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;border:none;border-radius:1.2vw;padding:1.8vh 8vw;font-family:'Nunito',sans-serif;font-size:clamp(0.9rem,max(2.5vw,2.5vh),99rem);font-weight:800;letter-spacing:0.06em;cursor:pointer;box-shadow:0 0.5vh 1.8vh rgba(124,58,237,0.2);transition:transform 0.15s;">Commencer</button>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 2 — INTRODUCTION ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-2">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);background:rgba(255,255,255,0.7);">
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#1e1b2e;">안녕하세요 ! Bienvenue dans le neuvième chapitre. Aujourd’hui, on va apprendre comment indiquer le moyen utilisé pour faire une action, en le distinguant de la destination. On verra aussi comment exprimer une obligation en adaptant le niveau de langue.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 3 — REPEAT S1-1 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-3">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">미용실</span><span class="text-orange-500">로</span> <span class="text-violet-600">가</span><span class="text-blue-600">고 있어요</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">salon de coiffure</span> <span class="text-orange-500">par</span> <span class="text-violet-600">aller</span> <span class="text-blue-600">être en train de</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’aller au salon de coiffure.</p>
+        <button class="mic-btn disabled" id="mic-3" onclick="handleMicClick(3)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-3" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 4 — S1 EXPLANATION (Text 3 only) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-4">
+    <div class="expl-wrap">
+      <div class="expl-cards stack">
+        <div class="expl-card">
+          <p class="ko expl-ko-sm">-(으)로</p>
+          <p class="expl-sub">destination du déplacement</p>
+          <p class="expl-sub2">par / à</p>
+        </div>
+        <div class="expl-card card-clickable" onclick="playClickAudio(4, 0)">
+          <div style="display:flex;align-items:center;gap:0.5vw;"><i class="ph-fill ph-speaker-high expl-icon"></i>
+          <p class="ko expl-ko"><span class="text-red-500">미용실</span><span class="text-orange-500">로</span> <span class="text-violet-600">가</span><span class="text-blue-600">고 있어요</span>.</p></div>
+          <p class="expl-sub"><span class="text-red-500">salon de coiffure</span> <span class="text-orange-500">par</span> <span class="text-violet-600">aller</span> <span class="text-blue-600">être en train de</span></p>
+          <p class="expl-sub2">Je suis en train d’aller au salon de coiffure.</p>
+        </div>
+      </div>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);background:rgba(255,255,255,0.7);">
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#1e1b2e;">Très bien ! « -(으)로 » s’utilise avec deux sens différents selon les mots et le contexte. Quand il suit un lieu et s’emploie avec un verbe de mouvement comme « 가다 » ou « 오다 », il indique la destination du déplacement, comme on l’a déjà vu. Dans ce cas, il est interchangeable avec « -에 ».</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 5 — S2 EXPLANATION (Text 4 + S2 audio) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-5">
+    <div class="expl-wrap">
+      <div class="expl-cards stack">
+        <div class="expl-card">
+          <p class="ko expl-ko-sm">-(으)로</p>
+          <p class="expl-sub">moyen ou instrument utilisé</p>
+          <p class="expl-sub2">en utilisant / avec / par</p>
+        </div>
+        <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);background:rgba(255,255,255,0.7);">
+          <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#1e1b2e;">En revanche, quand « -(으)로 » accompagne un objet courant suivi d’une action générale, il signifie qu’on utilise cet objet pour faire l’action. Il correspond alors en français à « en utilisant », « avec » ou « par ».</p>
+        </div>
+        <div class="expl-card card-clickable" onclick="playClickAudio(5, 0)">
+          <div style="display:flex;align-items:center;gap:0.5vw;"><i class="ph-fill ph-speaker-high expl-icon"></i>
+          <p class="ko expl-ko"><span class="text-red-500">자전거</span><span class="text-orange-500">로</span> <span class="text-violet-600">가</span><span class="text-blue-600">고 있어요</span>.</p></div>
+          <p class="expl-sub"><span class="text-red-500">vélo</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">aller</span> <span class="text-blue-600">être en train de</span></p>
+          <p class="expl-sub2">Je suis en train d’y aller à vélo.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 6 — REPEAT S2-1 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-6">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">자전거</span><span class="text-orange-500">로</span> <span class="text-violet-600">가</span><span class="text-blue-600">고 있어요</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">vélo</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">aller</span> <span class="text-blue-600">être en train de</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’y aller à vélo.</p>
+        <button class="mic-btn disabled" id="mic-6" onclick="handleMicClick(6)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-6" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 7 — REPEAT S2-2 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-7">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">자전거</span><span class="text-orange-500">로</span> <span class="text-violet-600">가</span><span class="text-blue-600">고 있어요</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">vélo</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">aller</span> <span class="text-blue-600">être en train de</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’y aller à vélo.</p>
+        <button class="mic-btn disabled" id="mic-7" onclick="handleMicClick(7)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-7" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 8 — REPEAT S3-1 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-8">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">수건</span><span class="text-orange-500">으로</span> <span class="text-violet-600">닦아</span><span class="text-blue-600">야 합니다</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">serviette</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">nettoyer</span> <span class="text-blue-600">devoir (courant)</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette.</p>
+        <button class="mic-btn disabled" id="mic-8" onclick="handleMicClick(8)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-8" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 9 — REPEAT S4-1 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-9">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">수건</span><span class="text-orange-500">으로</span> <span class="text-violet-600">닦아</span><span class="text-blue-600">야 돼요</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">serviette</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">nettoyer</span> <span class="text-blue-600">devoir (familier)</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette.</p>
+        <button class="mic-btn disabled" id="mic-9" onclick="handleMicClick(9)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-9" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 10 — S3/S4 EXPLANATION ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-10">
+    <div class="expl-wrap">
+      <div class="expl-cards stack">
+        <div class="expl-card">
+          <p class="ko expl-ko-sm">-(아/어)야 하다</p>
+          <p class="expl-sub">obligation (courant)</p>
+          <p class="expl-sub2">il faut / devoir</p>
+        </div>
+        <div class="expl-card">
+          <p class="ko expl-ko-sm">-(아/어)야 되다</p>
+          <p class="expl-sub">obligation (familier)</p>
+          <p class="expl-sub2">il faut / devoir</p>
+        </div>
+      </div>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);background:rgba(255,255,255,0.7);">
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#1e1b2e;">« -(아/어)야 하다 » et « -(아/어)야 되다 » signifient tous les deux « il est nécessaire », « il faut » ou « devoir ». On conjugue d’abord le verbe principal au présent informel avant d’ajouter « 야 », et toute la conjugaison du temps et de la politesse se fait sur le dernier auxiliaire, « 하다 » ou « 되다 ». Leur sens est identique, mais « -(아/어)야 하다 » s’utilise plutôt dans un registre formel ou à l’écrit, tandis que « -(아/어)야 되다 » donne un ton plus familier.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 11 — REPEAT S3-2 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-11">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">수건</span><span class="text-orange-500">으로</span> <span class="text-violet-600">닦아</span><span class="text-blue-600">야 합니다</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">serviette</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">nettoyer</span> <span class="text-blue-600">devoir (courant)</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette.</p>
+        <button class="mic-btn disabled" id="mic-11" onclick="handleMicClick(11)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-11" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 12 — REPEAT S4-2 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-12">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="text-red-500">수건</span><span class="text-orange-500">으로</span> <span class="text-violet-600">닦아</span><span class="text-blue-600">야 돼요</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;"><span class="text-red-500">serviette</span> <span class="text-orange-500">en utilisant</span> <span class="text-violet-600">nettoyer</span> <span class="text-blue-600">devoir (familier)</span></p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette.</p>
+        <button class="mic-btn disabled" id="mic-12" onclick="handleMicClick(12)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-12" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 13 — REPEAT S1-2 (hide) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-13">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <div style="display:flex;align-items:center;gap:0.5vw;justify-content:center;">
+          <button onclick="playCardAudio(13)" id="listen-13" class="listen-btn" style="background:none;border:none;cursor:pointer;color:#7c3aed;font-size:clamp(1.5rem,max(3vw,3vh),2rem);padding:0;display:flex;align-items:center;"><i class="ph-fill ph-speaker-high"></i></button>
+          <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="13" data-answer="미용실로">◯◯◯◯</span> 가고 있어요.</p>
+        </div>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’aller au salon de coiffure.</p>
+        <button class="mic-btn disabled" id="mic-13" onclick="handleMicClick(13)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-13" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 14 — REPEAT S2-3 (hide) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-14">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <div style="display:flex;align-items:center;gap:0.5vw;justify-content:center;">
+          <button onclick="playCardAudio(14)" id="listen-14" class="listen-btn" style="background:none;border:none;cursor:pointer;color:#7c3aed;font-size:clamp(1.5rem,max(3vw,3vh),2rem);padding:0;display:flex;align-items:center;"><i class="ph-fill ph-speaker-high"></i></button>
+          <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="14" data-answer="자전거로">◯◯◯◯</span> <span class="blank" data-page="14" data-answer="가고">◯◯</span> 있어요.</p>
+        </div>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’y aller à vélo.</p>
+        <button class="mic-btn disabled" id="mic-14" onclick="handleMicClick(14)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-14" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 15 — REPEAT S3-3 (hide) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-15">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <div style="display:flex;align-items:center;gap:0.5vw;justify-content:center;">
+          <button onclick="playCardAudio(15)" id="listen-15" class="listen-btn" style="background:none;border:none;cursor:pointer;color:#7c3aed;font-size:clamp(1.5rem,max(3vw,3vh),2rem);padding:0;display:flex;align-items:center;"><i class="ph-fill ph-speaker-high"></i></button>
+          <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;">수건으로 <span class="blank" data-page="15" data-answer="닦아야">◯◯◯</span> <span class="blank" data-page="15" data-answer="합니다">◯◯◯</span>.</p>
+        </div>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette. (courant)</p>
+        <button class="mic-btn disabled" id="mic-15" onclick="handleMicClick(15)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-15" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 16 — REPEAT S4-3 (hide) ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-16">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Répétez après moi.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <div style="display:flex;align-items:center;gap:0.5vw;justify-content:center;">
+          <button onclick="playCardAudio(16)" id="listen-16" class="listen-btn" style="background:none;border:none;cursor:pointer;color:#7c3aed;font-size:clamp(1.5rem,max(3vw,3vh),2rem);padding:0;display:flex;align-items:center;"><i class="ph-fill ph-speaker-high"></i></button>
+          <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;">수건으로 <span class="blank" data-page="16" data-answer="닦아야">◯◯◯</span> <span class="blank" data-page="16" data-answer="돼요">◯◯</span>.</p>
+        </div>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette. (familier)</p>
+        <button class="mic-btn disabled" id="mic-16" onclick="handleMicClick(16)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-16" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 17 — TRAD S1-3 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-17">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Traduisez la phrase en coréen.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="17" data-answer="미용실로">◯◯◯◯</span> <span class="blank" data-page="17" data-answer="가고">◯◯</span> <span class="blank" data-page="17" data-answer="있어요">◯◯◯</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’aller au salon de coiffure.</p>
+        <button class="mic-btn disabled" id="mic-17" onclick="handleMicClick(17)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-17" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 18 — TRAD S2-4 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-18">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Traduisez la phrase en coréen.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="18" data-answer="자전거로">◯◯◯◯</span> <span class="blank" data-page="18" data-answer="가고">◯◯</span> <span class="blank" data-page="18" data-answer="있어요">◯◯◯</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Je suis en train d’y aller à vélo.</p>
+        <button class="mic-btn disabled" id="mic-18" onclick="handleMicClick(18)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-18" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 19 — TRAD S3-4 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-19">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Traduisez la phrase en coréen.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="19" data-answer="수건으로">◯◯◯◯</span> <span class="blank" data-page="19" data-answer="닦아야">◯◯◯</span> <span class="blank" data-page="19" data-answer="합니다">◯◯◯</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette. (courant)</p>
+        <button class="mic-btn disabled" id="mic-19" onclick="handleMicClick(19)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-19" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 20 — TRAD S4-4 ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-20">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <p class="ko" style="font-size:min(clamp(0.99rem,max(2.53vw,2.53vh),1.43rem),3vh);font-weight:500;line-height:1.7;text-align:center;color:#1e1b2e;">Traduisez la phrase en coréen.</p>
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);width:100%;gap:1vh;">
+        <p class="ko" style="font-size:clamp(1.3rem,max(3.5vw,3.5vh),2.3rem);font-weight:700;text-align:center;"><span class="blank" data-page="20" data-answer="수건으로">◯◯◯◯</span> <span class="blank" data-page="20" data-answer="닦아야">◯◯◯</span> <span class="blank" data-page="20" data-answer="돼요">◯◯</span>.</p>
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#6b7280;font-style:italic;">Il faut nettoyer avec une serviette. (familier)</p>
+        <button class="mic-btn disabled" id="mic-20" onclick="handleMicClick(20)"><i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i></button>
+        <div class="feedback-area invisible-fb" id="feedback-20" style="font-size:clamp(0.8rem,max(1.5vw,1.5vh),1rem);font-weight:600;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 21 — OUTRO ════════ -->
+  <div class="page flex-col bg-violet-50" id="page-21">
+    <div style="width:95%;max-width:90vw;display:flex;flex-direction:column;gap:1.5vh;">
+      <div style="background:#f5f3ff;border:0.15vh solid #e9d5ff;border-radius:1.2vw;padding:2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:0.8vh;box-shadow:0 0.4vh 1.5vh rgba(124,58,237,0.08);background:rgba(255,255,255,0.7);">
+        <p style="font-size:min(clamp(0.99rem,max(2.42vw,2.42vh),1.43rem),3vh);font-weight:500;text-align:center;color:#1e1b2e;">Bravo ! Vous pouvez maintenant distinguer le moyen de la destination et exprimer une obligation dans les langages courants ou familiers. Dans la prochaine leçon, on va pratiquer le vocabulaire à utiliser dans ce chapitre pour construire encore plus de phrases. Alors, à très bientôt !</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ BOTTOM NAV ════════ -->
+  <div id="bottom-nav" style="position:fixed;bottom:0;left:0;width:100%;height:var(--nav-h);display:none;align-items:center;justify-content:space-between;padding:0 2.5vw;background:rgba(255,255,255,0.95);backdrop-filter:blur(1vmin);border-top:0.15vh solid #e9d5ff;z-index:150;">
+    <button class="nav-btn" id="prev-btn" onclick="prevPage()"><i class="ph ph-caret-left"></i></button>
+    <span id="page-num" style="font-size:calc(var(--btn) * 0.4167);font-weight:700;color:#4a4466;"></span>
+    <button class="nav-btn" id="next-btn" onclick="nextPage()"><i class="ph ph-caret-right"></i></button>
+  </div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONFIG
+   ═══════════════════════════════════════ */
+const GEMINI_URL = 'https://coreeno.base44.app/functions/GeminiChatSecure';
+let lessonPermit = null;
+let lessonId = null;
+window.addEventListener("message", (event) => {
+  if (event.data?.type !== "coreeno:permit") return;
+  lessonPermit = event.data.permit;
+  lessonId = event.data.lesson_id;
+});
+
+let geminiErrorStreak = 0;
+function geminiErrorMessage(error) {
+  const msg = (error && error.message) || String(error);
+  if (msg.indexOf('Lesson permit') !== -1) {
+    return "Permis d'accès indisponible. Veuillez actualiser la page et réessayer.";
+  }
+  const m = msg.match(/API status: (\d+)/);
+  if (m) {
+    const status = parseInt(m[1], 10);
+    if (status === 401 || status === 403) return "Permis d'accès expiré. Veuillez actualiser la page et réessayer.";
+    if (status === 429) return "Limite d'utilisation atteinte. Veuillez réessayer dans quelques instants. Si l'erreur persiste, signalez un bug.";
+    if (status >= 500) return "Erreur du serveur. Veuillez réessayer dans quelques instants. Si l'erreur persiste, signalez un bug.";
+    return "Erreur inattendue. Si le problème persiste, signalez un bug.";
+  }
+  geminiErrorStreak++;
+  if (geminiErrorStreak >= 2) return "Erreur de connexion. Si le problème persiste, signalez un bug.";
+  return "Erreur de connexion. Veuillez réessayer.";
+}
+
+const TOTAL_PAGES = 21;
+
+const PAGE_AUDIO = {
+  2: audioMap['C9L33-1'],   3: audioMap['C9L33-2'],   4: audioMap['C9L33-3'],   5: audioMap['C9L33-4'],
+  6: audioMap['C9L33-5'],   7: audioMap['C9L33-6'],   8: audioMap['C9L33-7'],   9: audioMap['C9L33-8'],   10: audioMap['C9L33-9'],
+  11: audioMap['C9L33-10'], 12: audioMap['C9L33-11'], 13: audioMap['C9L33-12'], 14: audioMap['C9L33-13'], 15: audioMap['C9L33-14'],
+  16: audioMap['C9L33-15'], 17: audioMap['C9L33-16'], 18: audioMap['C9L33-17'], 19: audioMap['C9L33-18'], 20: audioMap['C9L33-19'],
+  21: audioMap['C9L33-20'],
+};
+
+const CARD_AUDIO = {
+  3: audioMap['C9S1'], 13: audioMap['C9S1'],
+  6: audioMap['C9S2'], 7: audioMap['C9S2'], 14: audioMap['C9S2'],
+  8: audioMap['C9S3'], 11: audioMap['C9S3'], 15: audioMap['C9S3'],
+  9: audioMap['C9S4'], 12: audioMap['C9S4'], 16: audioMap['C9S4'],
+};
+
+const CLICK_AUDIO = {
+  4: audioMap['C9S1'],
+  5: audioMap['C9S2'],
+};
+
+// 설명 오디오 뒤에 카드 오디오를 이어 재생하는 페이지 (Text above, Card below)
+const AUTO_CLICK_PAGES = [5];
+
+const SENTENCE_AUDIO = {
+  17: audioMap['C9S1'], 18: audioMap['C9S2'], 19: audioMap['C9S3'], 20: audioMap['C9S4'],
+};
+
+const EXERCISES = {
+  3:  { type: 'repeat', maxAttempts: 1, expected: '미용실로 가고 있어요' },
+  6:  { type: 'repeat', maxAttempts: 1, expected: '자전거로 가고 있어요' },
+  7:  { type: 'repeat', maxAttempts: 1, expected: '자전거로 가고 있어요' },
+  8:  { type: 'repeat', maxAttempts: 1, expected: '수건으로 닦아야 합니다' },
+  9:  { type: 'repeat', maxAttempts: 1, expected: '수건으로 닦아야 돼요' },
+  11: { type: 'repeat', maxAttempts: 1, expected: '수건으로 닦아야 합니다' },
+  12: { type: 'repeat', maxAttempts: 1, expected: '수건으로 닦아야 돼요' },
+  13: { type: 'hide',   maxAttempts: 2, expected: '미용실로 가고 있어요' },
+  14: { type: 'hide',   maxAttempts: 2, expected: '자전거로 가고 있어요' },
+  15: { type: 'hide',   maxAttempts: 2, expected: '수건으로 닦아야 합니다' },
+  16: { type: 'hide',   maxAttempts: 2, expected: '수건으로 닦아야 돼요' },
+  17: { type: 'trad',   maxAttempts: 2, expected: '미용실로 가고 있어요' },
+  18: { type: 'trad',   maxAttempts: 2, expected: '자전거로 가고 있어요' },
+  19: { type: 'trad',   maxAttempts: 2, expected: '수건으로 닦아야 합니다' },
+  20: { type: 'trad',   maxAttempts: 2, expected: '수건으로 닦아야 돼요' },
+};
+
+const MSG = {
+  SUCCESS_RETRY: 'Très bien, essayons encore une fois.',
+  SUCCESS_END:   'Très bien ! Passez à la suite.',
+  FAIL_RETRY:    'On y est presque ! Essayons encore une fois.',
+  FAIL_END:      'Bien essayé ! Passez à la suite.',
+  ANSWER_REVEAL: 'Bien essayé ! Voici la bonne réponse.',
+};
+
+/* ═══════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════ */
+let currentPage = 1;
+let currentAudio = null;
+let audioTimer = null;
+let cardAudioTimer = null;
+let micTimer = null;
+let toneReady = false;
+let correctSound, errorSound, transitionSynth, completionSynth, startSynth;
+let activeRecorder = null;
+let recordingTimeout = null;
+let isDiscarding = false;
+let isRecording = false;
+const pageState = {};
+const visitedPages = new Set();
+
+/* ═══════════════════════════════════════
+   SOUND EFFECTS (Tone.js)
+   ═══════════════════════════════════════ */
+async function initTone() {
+  await Tone.start();
+  correctSound = new Tone.Synth({ oscillator: { type: "sine" } }).toDestination();
+  errorSound = new Tone.Synth({ oscillator: { type: "triangle" } }).toDestination();
+  completionSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+  transitionSynth = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 } }).toDestination();
+  transitionSynth.volume.value = -15;
+  startSynth = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.15 } }).toDestination();
+  toneReady = true;
+}
+
+function playSfx(type) {
+  if (!toneReady) return;
+  switch(type) {
+    case 'pageTurn':
+      transitionSynth.triggerAttackRelease('C6', '0.05s');
+      break;
+    case 'correct':
+      correctSound.triggerAttackRelease('C5', '0.2s');
+      break;
+    case 'wrong':
+      errorSound.triggerAttackRelease('C4', '0.1s');
+      break;
+    case 'start':
+      startSynth.triggerAttackRelease("E4", "16n", Tone.now());
+      startSynth.triggerAttackRelease("A4", "16n", Tone.now() + 0.12);
+      startSynth.triggerAttackRelease("C#5", "8n", Tone.now() + 0.24);
+      break;
+    case 'end':
+      completionSynth.triggerAttackRelease(["C5","E5","G5","C6"], "4n");
+      break;
+  }
+}
+
+/* ═══════════════════════════════════════
+   AUDIO MANAGEMENT
+   ═══════════════════════════════════════ */
+let audioEl = null;
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';
+function getAudioEl() {
+  if (!audioEl) {
+    audioEl = document.createElement('audio');
+    audioEl.preload = 'auto';
+    audioEl.setAttribute('playsinline', '');
+    audioEl.style.display = 'none';
+    document.body.appendChild(audioEl);
+  }
+  return audioEl;
+}
+function unlockAudioEl() {
+  const el = getAudioEl();
+  if (el._unlocked || currentAudio === el) return;
+  el._unlocked = true;
+  try {
+    el.src = SILENT_WAV;
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { el._unlocked = false; });
+  } catch (e) { el._unlocked = false; }
+}
+function playAudio(url, onEnded) {
+  stopAudio();
+  if (!url) {
+    if (onEnded) onEnded();
+    if (!audioTimer && !cardAudioTimer) syncMicAudioState();
+    return;
+  }
+  const el = getAudioEl();
+  const token = {};
+  el._token = token;
+  currentAudio = el;
+  const done = () => {
+    if (token._done || el._token !== token) return;
+    token._done = true;
+    el.onended = null;
+    el.onerror = null;
+    if (currentAudio === el) currentAudio = null;
+    if (onEnded) onEnded();
+    if (!audioTimer && !cardAudioTimer) syncMicAudioState();
+  };
+  el.onended = done;
+  el.onerror = done;
+  el.src = url;
+  try { el.currentTime = 0; } catch (e) {}
+  syncMicAudioState();
+  const tryPlay = (attempt) => {
+    if (el._token !== token || token._done) return;
+    let p;
+    try { p = el.play(); } catch (e) { p = Promise.reject(e); }
+    if (p && p.catch) p.catch(e => {
+      if (el._token !== token || token._done) return;
+      if (attempt < 2) setTimeout(() => tryPlay(attempt + 1), 200);
+      else { console.warn('Audio autoplay blocked:', e); done(); }
+    });
+  };
+  tryPlay(0);
+}
+
+function syncMicAudioState() {
+  const n = currentPage;
+  if (!EXERCISES[n]) return;
+  if (pageState[n]?.completed) return;
+  if (isRecording) return;
+  const micBtn = document.getElementById('mic-' + n);
+  if (!micBtn) return;
+  if (currentAudio) {
+    if (!micBtn.classList.contains('disabled')) disableMic(n);
+  } else {
+    if (micBtn.classList.contains('disabled')) activateMic(n);
+  }
+}
+
+function stopAudio() {
+  if (currentAudio) {
+    const el = currentAudio;
+    el._token = null;
+    el.onended = null;
+    el.onerror = null;
+    try { el.pause(); el.currentTime = 0; } catch (e) {}
+    currentAudio = null;
+  }
+  if (audioTimer) { clearTimeout(audioTimer); audioTimer = null; }
+  if (cardAudioTimer) { clearTimeout(cardAudioTimer); cardAudioTimer = null; }
+  if (micTimer) { clearTimeout(micTimer); micTimer = null; }
+}
+
+function playCardAudio(pageNum) {
+  unlockAudioEl();
+  if (isRecording) return;
+  if (CARD_AUDIO[pageNum]) playAudio(CARD_AUDIO[pageNum]);
+}
+
+function setListenDisabled(pageNum, disabled) {
+  const btn = document.getElementById('listen-' + pageNum);
+  if (btn) btn.classList.toggle('disabled', disabled);
+}
+
+function playClickAudio(pageNum, idx = 0) {
+  unlockAudioEl();
+  if (isRecording) return;
+  const entry = CLICK_AUDIO[pageNum];
+  if (!entry) return;
+  const url = Array.isArray(entry) ? entry[idx] : entry;
+  if (url) playAudio(url);
+}
+
+/* ═══════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════ */
+async function startLesson() {
+  unlockAudioEl();
+  await initTone();
+  playSfx('start');
+  document.getElementById('progress-bar-container').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'flex';
+  goToPage(2);
+}
+
+function goToPage(n) {
+  if (n === currentPage) return;
+  unlockAudioEl();
+  playSfx('pageTurn');
+  stopAudio();
+  stopRecording();
+
+  const oldPage = document.getElementById('page-' + currentPage);
+  if (oldPage) oldPage.classList.remove('active');
+  currentPage = n;
+  const newPage = document.getElementById('page-' + n);
+  if (newPage) newPage.classList.add('active');
+
+  updateProgress();
+  updateBottomBar();
+  handlePageEnter(n);
+}
+
+function nextPage() {
+  if (currentPage < TOTAL_PAGES) goToPage(currentPage + 1);
+}
+
+function prevPage() {
+  if (currentPage > 1) goToPage(currentPage - 1);
+}
+
+function updateProgress() {
+  const pct = ((currentPage - 1) / (TOTAL_PAGES - 1)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function updateBottomBar() {
+  const nav = document.getElementById('bottom-nav');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const pageNum = document.getElementById('page-num');
+  const activePage = document.getElementById('page-' + currentPage);
+
+  if (currentPage === 1 || currentPage === TOTAL_PAGES) {
+    nav.style.display = 'none';
+    if (activePage) activePage.style.paddingBottom = '';
+    return;
+  }
+  nav.style.display = 'flex';
+  if (activePage) activePage.style.paddingBottom = 'calc(var(--nav-h) + 2.5vh)';
+  pageNum.textContent = currentPage + '/' + TOTAL_PAGES;
+  prevBtn.disabled = (currentPage === 2);
+
+  if (EXERCISES[currentPage]) {
+    nextBtn.disabled = !pageState[currentPage]?.completed;
+  } else {
+    nextBtn.disabled = false;
+  }
+}
+
+/* ═══════════════════════════════════════
+   PAGE ENTER HANDLER
+   ═══════════════════════════════════════ */
+const FIT_PAGES = [4, 5, 10];
+
+function fitPageContent(n) {
+  const page = document.getElementById('page-' + n);
+  if (!page) return;
+  const wrap = page.querySelector(':scope > div');
+  if (!wrap) return;
+  if (wrap.dataset.origW === undefined) {
+    wrap.dataset.origW = wrap.style.width || '';
+    wrap.dataset.origMW = wrap.style.maxWidth || '';
+  }
+  wrap.style.width = wrap.dataset.origW;
+  wrap.style.maxWidth = wrap.dataset.origMW;
+  wrap.style.transform = '';
+  const cs = getComputedStyle(page);
+  const padT = parseFloat(cs.paddingTop || 0), padB = parseFloat(cs.paddingBottom || 0);
+  const avail = page.clientHeight - padT - padB;
+  if (avail <= 0) return;
+  const naturalH = wrap.offsetHeight;
+  if (!naturalH) return;
+  if (naturalH <= avail + 1) return;
+  const scale = Math.max(0.4, avail / naturalH);
+  wrap.style.transformOrigin = 'center center';
+  wrap.style.transform = 'scale(' + scale.toFixed(3) + ')';
+}
+
+function handlePageEnter(n) {
+  if (FIT_PAGES.indexOf(n) !== -1) {
+    setTimeout(() => fitPageContent(n), 60);
+    setTimeout(() => fitPageContent(n), 320);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPageContent(n));
+  }
+
+  // Outro page
+  if (n === TOTAL_PAGES) {
+    playSfx('end');
+    setTimeout(() => triggerLessonComplete(), 500);
+    if (PAGE_AUDIO[n]) {
+      audioTimer = setTimeout(() => playAudio(PAGE_AUDIO[n]), 500);
+    }
+    return;
+  }
+
+  // Returning to visited page
+  const isReturning = visitedPages.has(n);
+  visitedPages.add(n);
+
+  if (isReturning) {
+    if (pageState[n]?.completed) {
+      restoreState(n);
+    } else if (EXERCISES[n]) {
+      startExerciseChain(n);
+    }
+    return;
+  }
+
+  // First visit — auto-play audio
+  startExerciseChain(n);
+}
+
+function startExerciseChain(n) {
+  setListenDisabled(n, false);
+  if (PAGE_AUDIO[n]) {
+    audioTimer = setTimeout(() => {
+      audioTimer = null;
+      playAudio(PAGE_AUDIO[n], () => {
+        if (CARD_AUDIO[n]) {
+          cardAudioTimer = setTimeout(() => {
+            cardAudioTimer = null;
+            playAudio(CARD_AUDIO[n]);
+          }, 500);
+        } else if (AUTO_CLICK_PAGES.includes(n) && CLICK_AUDIO[n]) {
+          const entry = CLICK_AUDIO[n];
+          const url = Array.isArray(entry) ? entry[entry.length - 1] : entry;
+          cardAudioTimer = setTimeout(() => {
+            cardAudioTimer = null;
+            playAudio(url);
+          }, 500);
+        }
+      });
+    }, 500);
+  } else if (CARD_AUDIO[n]) {
+    cardAudioTimer = setTimeout(() => {
+      cardAudioTimer = null;
+      playAudio(CARD_AUDIO[n]);
+    }, 500);
+  } else if (AUTO_CLICK_PAGES.includes(n) && CLICK_AUDIO[n]) {
+    const entry = CLICK_AUDIO[n];
+    const url = Array.isArray(entry) ? entry[entry.length - 1] : entry;
+    cardAudioTimer = setTimeout(() => {
+      cardAudioTimer = null;
+      playAudio(url);
+    }, 500);
+  } else if (EXERCISES[n]) {
+    micTimer = setTimeout(() => {
+      micTimer = null;
+      activateMic(n);
+    }, 300);
+  }
+}
+
+function activateMic(n) {
+  const micBtn = document.getElementById('mic-' + n);
+  if (micBtn) {
+    micBtn.classList.remove('disabled');
+  }
+}
+
+function isExercisePage(n) {
+  return EXERCISES[n] !== undefined;
+}
+
+/* ═══════════════════════════════════════
+   SPEECH RECOGNITION (Gemini API)
+   ═══════════════════════════════════════ */
+async function handleMicClick(pageNum) {
+  unlockAudioEl();
+  if (!EXERCISES[pageNum] || pageState[pageNum]?.completed) return;
+  const micBtn = document.getElementById('mic-' + pageNum);
+  if (micBtn.classList.contains('disabled')) return;
+
+  if (!isRecording) {
+    await startRecording(pageNum);
+  } else {
+    stopRecording();
+  }
+}
+
+async function startRecording(pageNum) {
+  const micBtn = document.getElementById('mic-' + pageNum);
+  const feedbackEl = document.getElementById('feedback-' + pageNum);
+
+  stopAudio();
+  setListenDisabled(pageNum, true);
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mediaRecorder = new MediaRecorder(stream);
+    let audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+
+    mediaRecorder.onstop = async () => {
+      if (isDiscarding) { isDiscarding = false; return; }
+
+      micBtn.classList.remove('recording');
+      micBtn.innerHTML = '<i class="ph ph-spinner" style="font-size:var(--btn);animation:spin 1s linear infinite;"></i>';
+      if (feedbackEl) {
+        feedbackEl.textContent = 'Analyse en cours...';
+        feedbackEl.className = 'feedback-area visible-fb';
+        feedbackEl.style.color = '#7c3aed';
+      }
+
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      const mimeType = audioBlob.type.split(';')[0] || 'audio/webm';
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = async () => {
+        const base64data = reader.result.split(',')[1];
+        await processGeminiChat(base64data, mimeType, pageNum);
+      };
+      stream.getTracks().forEach(track => track.stop());
+    };
+
+    mediaRecorder.start();
+    activeRecorder = mediaRecorder;
+    isRecording = true;
+    micBtn.classList.add('recording');
+    micBtn.innerHTML = '<i class="ph-fill ph-stop" style="font-size:var(--btn);"></i>';
+
+    const _words = ((EXERCISES[pageNum] && EXERCISES[pageNum].expected) || '').trim().split(/\s+/).length;
+    const _limit = _words >= 6 ? 10000 : 6000;
+    recordingTimeout = setTimeout(() => {
+      if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+    }, _limit);
+
+  } catch (err) {
+    console.error('Mic access error:', err);
+    setListenDisabled(pageNum, false);
+    if (feedbackEl) {
+      feedbackEl.textContent = 'Micro inaccessible. Réessayez.';
+      feedbackEl.className = 'feedback-area visible-fb';
+      feedbackEl.style.color = '#ef4444';
+    }
+  }
+}
+
+function stopRecording() {
+  if (activeRecorder && isRecording) {
+    activeRecorder.stop();
+    isRecording = false;
+    clearTimeout(recordingTimeout);
+  }
+}
+
+/* ── Jamo-based Levenshtein similarity scoring ── */
+const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const JUNGSUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+const JONGSUNG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄸ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+function normalizeSpeech(s) {
+  return (s || '').replace(/[^가-힣ㄱ-ㅣA-Za-z0-9]/g, '');
+}
+
+function decomposeJamo(s) {
+  let out = '';
+  for (const ch of normalizeSpeech(s)) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      const base = code - 0xAC00;
+      out += CHOSUNG[Math.floor(base / 588)] + JUNGSUNG[Math.floor((base % 588) / 28)] + JONGSUNG[base % 28];
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  let curr = new Array(n + 1);
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    [prev, curr] = [curr, prev];
+  }
+  return prev[n];
+}
+
+function jamoSimilarity(expected, actual) {
+  const e = decomposeJamo(expected), a = decomposeJamo(actual);
+  if (e.length === 0 && a.length === 0) return 100;
+  if (e.length === 0 || a.length === 0) return 0;
+  const dist = levenshtein(e, a);
+  return Math.round((1 - dist / Math.max(e.length, a.length)) * 100);
+}
+
+async function processGeminiChat(audioBase64, mimeType, pageNum) {
+  const ex = EXERCISES[pageNum];
+  if (!ex) return;
+
+  if (!pageState[pageNum]) {
+    pageState[pageNum] = { completed: false, passed: false, attempts: 0, feedback: null, blanksRevealed: false };
+  }
+  pageState[pageNum].attempts++;
+
+  const payload = {
+    contents: [{
+      role: "user",
+      parts: [
+        { inline_data: { mime_type: mimeType, data: audioBase64 } }
+      ]
+    }]
+  };
+
+  let transcript = "";
+  let isPass = false;
+  let score = 0;
+  let bestIdx = 0;
+
+  try {
+    if (!lessonPermit || !lessonId) throw new Error('Lesson permit is not available yet.');
+    const res = await fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...payload,
+        systemInstruction: "유저의 한국어 발화를 한글로 전사한다.\n1. 발화를 하지 않는 구간이나 외국어로 발화하는 구간은 전사하지 않는다.\n2. Filler words, stutters 삭제하고 실제 발화값만 전사한다.\n3. 문법, 발음 오류는 교정 없이 들리는 대로 전사한다.",
+        model: "gemini-3.8-flash",
+        permit: lessonPermit,
+        lesson_id: lessonId
+      })
+    });
+
+    if (!res.ok) throw new Error("API status: " + res.status);
+
+    const data = await res.json();
+    const resultText = (data.text || "").trim();
+
+    transcript = resultText;
+    geminiErrorStreak = 0;
+
+    const candidates = Array.isArray(ex.expected) ? ex.expected : [ex.expected];
+    candidates.forEach((cand, i) => {
+      const sc = jamoSimilarity(cand, transcript);
+      if (sc > score) { score = sc; bestIdx = i; }
+    });
+    isPass = score >= 80;
+
+  } catch (error) {
+    console.warn("Gemini API Error:", error);
+    transcript = geminiErrorMessage(error);
+    isPass = false;
+    score = null;
+  }
+
+  evaluateResult(pageNum, isPass, transcript, score, bestIdx);
+}
+
+/* ═══════════════════════════════════════
+   EVALUATION
+   ═══════════════════════════════════════ */
+function evaluateResult(pageNum, isPass, transcript, score, bestIdx = 0) {
+  setListenDisabled(pageNum, false);
+  const ex = EXERCISES[pageNum];
+  const state = pageState[pageNum];
+  const micBtn = document.getElementById('mic-' + pageNum);
+
+  if (isPass) {
+    playSfx('correct');
+    state.passed = true;
+    state.completed = true;
+
+    if (ex.type === 'repeat') {
+      showFeedback(pageNum, MSG.SUCCESS_END, 'success', transcript, score);
+    } else {
+      showFeedback(pageNum, MSG.SUCCESS_END, 'success', transcript, score);
+      revealBlanks(pageNum, bestIdx === 1);
+      if (ex.type === 'trad') {
+        setTimeout(() => {
+          stopAudio();
+          if (SENTENCE_AUDIO[pageNum]) playAudio(SENTENCE_AUDIO[pageNum]);
+        }, 500);
+      }
+    }
+    disableMic(pageNum);
+  } else {
+    playSfx('wrong');
+
+    if (ex.type === 'repeat') {
+      state.completed = true;
+      showFeedback(pageNum, MSG.FAIL_END, 'fail', transcript, score);
+      disableMic(pageNum);
+    } else {
+      if (state.attempts < ex.maxAttempts) {
+        if (ex.type === 'trad') revealBlanks(pageNum);
+        showFeedback(pageNum, MSG.FAIL_RETRY, 'fail', transcript, score);
+        if (ex.type === 'hide' && CARD_AUDIO[pageNum]) {
+          audioTimer = setTimeout(() => {
+            audioTimer = null;
+            playAudio(CARD_AUDIO[pageNum]);
+          }, 1500);
+        } else {
+          setTimeout(() => {
+            micBtn.classList.remove('disabled');
+            micBtn.innerHTML = '<i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i>';
+          }, 1500);
+        }
+      } else {
+        state.completed = true;
+        showFeedback(pageNum, MSG.ANSWER_REVEAL, 'fail', transcript, score);
+        revealBlanks(pageNum);
+        if (ex.type === 'trad') {
+          setTimeout(() => {
+            stopAudio();
+            if (SENTENCE_AUDIO[pageNum]) playAudio(SENTENCE_AUDIO[pageNum]);
+          }, 500);
+        }
+        disableMic(pageNum);
+      }
+    }
+  }
+
+  updateBottomBar();
+}
+
+function showFeedback(pageNum, message, type, transcript, score) {
+  const el = document.getElementById('feedback-' + pageNum);
+  if (!el) return;
+  var color = (type === 'success' ? '#16a34a' : '#f97316');
+  var html = '';
+  if (transcript) html += '<span style="font-weight:500;color:#6b7280;">« ' + transcript + ' »</span> ';
+  if (typeof score !== 'undefined' && score !== null) html += '<span style="font-weight:700;color:' + color + ';">' + score + '/100</span> ';
+  html += '<span>' + message + '</span>';
+  el.innerHTML = '<div style="text-align:center;">' + html + '</div>';
+  el.className = 'feedback-area visible-fb';
+  el.style.color = type === 'success' ? '#16a34a' : '#f97316';
+  if (pageState[pageNum]) pageState[pageNum].feedback = { message, type, transcript: transcript || '', score: score };
+}
+
+function disableMic(pageNum) {
+  const micBtn = document.getElementById('mic-' + pageNum);
+  if (micBtn) {
+    micBtn.classList.add('disabled');
+    micBtn.classList.remove('recording');
+    micBtn.innerHTML = '<i class="ph-fill ph-microphone" style="font-size:var(--btn);"></i>';
+  }
+}
+
+function revealBlanks(pageNum, useAlt = false) {
+  document.querySelectorAll('[data-page="' + pageNum + '"].blank').forEach(el => {
+    el.textContent = (useAlt && el.dataset.alt) ? el.dataset.alt : el.dataset.answer;
+    el.classList.add('revealed');
+  });
+  if (pageState[pageNum]) { pageState[pageNum].blanksRevealed = true; pageState[pageNum].revealedAlt = useAlt; }
+}
+
+function restoreState(pageNum) {
+  const state = pageState[pageNum];
+  if (!state?.completed) return;
+
+  disableMic(pageNum);
+  setListenDisabled(pageNum, false);
+
+  if (state.feedback) {
+    showFeedback(pageNum, state.feedback.message, state.feedback.type, state.feedback.transcript || '', state.feedback.score);
+  }
+
+  if (state.blanksRevealed) {
+    revealBlanks(pageNum, state.revealedAlt);
+  }
+}
+
+/* ═══════════════════════════════════════
+   BLANK CLICK REVEAL (Trad pages)
+   ═══════════════════════════════════════ */
+function initBlankClicks() {
+  Object.keys(EXERCISES).forEach(k => {
+    if (EXERCISES[k].type !== 'trad') return;
+    document.querySelectorAll('[data-page="' + k + '"].blank').forEach(el => {
+      const answer = el.dataset.answer || '';
+      const count = el.textContent.length;
+      el.textContent = '';
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement('span');
+        c.className = 'blank-char';
+        c.textContent = '◯';
+        c.addEventListener('click', () => {
+          if (!answer[i]) return;
+          c.textContent = answer[i];
+          c.classList.add('revealed');
+        });
+        el.appendChild(c);
+      }
+    });
+  });
+}
+
+/* ═══════════════════════════════════════
+   LESSON COMPLETE & LIFECYCLE
+   ═══════════════════════════════════════ */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopAudio();
+  } else {
+    resumeCurrentPage();
+  }
+});
+
+function resumeCurrentPage() {
+  const n = currentPage;
+  if (!EXERCISES[n]) return;
+  if (pageState[n]?.completed) return;
+  if (isRecording) return;
+  if (currentAudio) return;
+  const micBtn = document.getElementById('mic-' + n);
+  if (!micBtn || !micBtn.classList.contains('disabled')) return;
+  if (pageState[n]?.attempts > 0 && CARD_AUDIO[n]) {
+    playAudio(CARD_AUDIO[n]);
+  } else {
+    startExerciseChain(n);
+  }
+}
+window.addEventListener('resize', () => {
+  if (FIT_PAGES.indexOf(currentPage) !== -1) fitPageContent(currentPage);
+});
+window.addEventListener('pagehide', () => { stopAudio(); });
+window.addEventListener('beforeunload', () => { stopAudio(); });
+
+function triggerLessonComplete() {
+  window.parent.postMessage({ type: 'lesson_complete' }, '*');
+}
+
+const style = document.createElement('style');
+style.textContent = '@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} } .ph-spinner{animation:spin 1s linear infinite}';
+document.head.appendChild(style);
+
+initBlankClicks();
+</script>
+</body>
+</html>
